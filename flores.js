@@ -12,6 +12,68 @@ const BG_CELL_W = 10;
 const BG_CELL_H = 14;
 const BG_TICK_MS = 100;
 const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+const heading = document.querySelector(".terminal-heading");
+const dedication = document.getElementById("dedication");
+const targetTime = Date.parse("2026-12-15T18:30:00-04:00");
+const numberFormat = new Intl.NumberFormat("es-BO");
+const textColors = ["#80DFFF", "#FF85C8", "#C77DFF", "#FFE66D"];
+const terminalLines = [
+  { element: document.getElementById("counter-label"), delay: 0, step: 45 },
+  { element: document.getElementById("counter-time"), delay: 450, step: 43 },
+  { element: document.getElementById("counter-total"), delay: 850, step: 43 },
+  { element: document.getElementById("page-title"), delay: 1300, step: 65 },
+  { element: dedication, delay: 7000, step: 70 },
+  { element: document.getElementById("final-message"), delay: 0, step: 55 },
+];
+let lastTerminalTick = -1;
+let countdownTimeout;
+
+function setTerminalText(line, value) {
+  if (line.text === value) return;
+  line.text = value;
+  line.spans = [...value].map((character) => {
+    const span = document.createElement("span");
+    span.textContent = character;
+    span.style.visibility = "hidden";
+    return span;
+  });
+  line.element.replaceChildren(...line.spans);
+  lastTerminalTick = -1;
+}
+
+function updateTerminal(elapsed) {
+  const tick = Math.floor(elapsed / 70);
+  if (tick === lastTerminalTick) return;
+  lastTerminalTick = tick;
+  terminalLines.forEach((line, lineIndex) => {
+    if (line.element.hidden) return;
+    const count = motionQuery.matches ? line.spans.length : Math.max(0, Math.min(line.spans.length, Math.floor((elapsed - line.delay) / line.step) + 1));
+    const active = Math.floor(elapsed / 140 + lineIndex * 3) % line.spans.length;
+    const color = textColors[Math.floor(elapsed / 700 + lineIndex) % textColors.length];
+    line.spans.forEach((span, index) => {
+      span.style.visibility = index < count ? "visible" : "hidden";
+      span.style.color = index === active && span.textContent.trim() ? color : "#f5f5f5";
+    });
+  });
+}
+
+function updateCountdown() {
+  const remaining = Math.max(0, targetTime - Date.now());
+  const totalSeconds = Math.ceil(remaining / 1000);
+  const days = String(Math.floor(totalSeconds / 86400)).padStart(2, "0");
+  const hours = String(Math.floor(totalSeconds % 86400 / 3600)).padStart(2, "0");
+  const minutes = String(Math.floor(totalSeconds % 3600 / 60)).padStart(2, "0");
+  const seconds = String(totalSeconds % 60).padStart(2, "0");
+  setTerminalText(terminalLines[1], `${days}d : ${hours}h : ${minutes}m : ${seconds}s`);
+  setTerminalText(terminalLines[2], `${numberFormat.format(totalSeconds)} segundos para verte`);
+  const finalMessage = terminalLines[5].element;
+  const wasHidden = finalMessage.hidden;
+  finalMessage.hidden = totalSeconds > 0;
+  if (wasHidden !== finalMessage.hidden && viewport.width) resizeCanvas();
+  updateTerminal(performance.now() - startedAt);
+  clearTimeout(countdownTimeout);
+  if (totalSeconds > 0) countdownTimeout = setTimeout(updateCountdown, (remaining % 1000) || 1000);
+}
 
 const palette = {
   hotPink: "#FF1493",
@@ -411,7 +473,7 @@ const blossoms = flowers.map(makeFlower);
 const sparkles = makeSparkles();
 const hearts = makeHearts();
 const startedAt = performance.now();
-const viewport = { width: 0, height: 0, dpr: 1, scale: 1, x: 0, y: 0, bgCols: 0, bgRows: 0 };
+const viewport = { width: 0, height: 0, dpr: 1, scale: 1, x: 0, y: 0, bgCols: 0, bgRows: 0, headerBottom: 0, captionTop: 0 };
 const background = { tick: -1, sparkles: [], hearts: [] };
 let lastFrame = -Infinity;
 
@@ -426,10 +488,13 @@ function resizeCanvas() {
   canvas.width = Math.max(1, Math.round(viewport.width * viewport.dpr));
   canvas.height = Math.max(1, Math.round(viewport.height * viewport.dpr));
   const mobile = viewport.width <= 600;
-  const availableHeight = Math.max(1, viewport.height - (mobile ? 100 : 78));
-  viewport.scale = Math.min(viewport.width * (mobile ? 1.1 : .96) / WIDTH, availableHeight * (mobile ? .9 : .95) / HEIGHT);
+  viewport.headerBottom = heading.getBoundingClientRect().bottom;
+  viewport.captionTop = dedication.getBoundingClientRect().top;
+  const stageTop = viewport.headerBottom + (mobile ? 8 : 12);
+  const stageHeight = Math.max(1, viewport.captionTop - stageTop - (mobile ? 8 : 12));
+  viewport.scale = Math.min(viewport.width * (mobile ? .96 : .9) / WIDTH, stageHeight * .98 / HEIGHT);
   viewport.x = (viewport.width - WIDTH * viewport.scale) / 2;
-  viewport.y = (availableHeight - HEIGHT * viewport.scale) / 2;
+  viewport.y = stageTop + (stageHeight - HEIGHT * viewport.scale) / 2;
   render(motionQuery.matches ? 10000 : performance.now() - startedAt);
 }
 
@@ -507,8 +572,8 @@ function drawSparkles(elapsed) {
     if (!state.visible) continue;
     const x = (state.col + .5) * BG_CELL_W;
     const y = (state.row + .5) * BG_CELL_H;
-    const behindBouquet = Math.abs(x - viewport.width / 2) < viewport.width * .23 && y > viewport.height * .12 && y < viewport.height * .86;
-    const behindText = (y < 68 && (viewport.width < 600 || Math.abs(x - viewport.width / 2) < viewport.width * .4)) || (y > viewport.height - 75 && Math.abs(x - viewport.width / 2) < viewport.width * .4);
+    const behindBouquet = Math.abs(x - viewport.width / 2) < viewport.width * .23 && y > viewport.headerBottom && y < viewport.captionTop;
+    const behindText = (y < viewport.headerBottom + 6 || y > viewport.captionTop - 6) && (viewport.width < 600 || Math.abs(x - viewport.width / 2) < viewport.width * .43);
     ctx.font = `bold ${mark.size}px "Courier New", monospace`;
     ctx.fillStyle = mark.color;
     ctx.shadowBlur = 0;
@@ -529,9 +594,9 @@ function drawHearts(elapsed) {
     if (!state.visible) continue;
     const x = (state.col + .5) * BG_CELL_W;
     const y = (state.row + .5) * BG_CELL_H;
-    const behindBouquet = Math.abs(x - viewport.width / 2) < viewport.width * .25 && y > viewport.height * .1 && y < viewport.height * .82;
-    const behindCaption = y > viewport.height - 100 && Math.abs(x - viewport.width / 2) < viewport.width * .45;
-    if (behindCaption || (viewport.width < 600 && y < 68)) continue;
+    const behindBouquet = Math.abs(x - viewport.width / 2) < viewport.width * .25 && y > viewport.headerBottom && y < viewport.captionTop;
+    const behindText = (y < viewport.headerBottom + 6 || y > viewport.captionTop - 6) && (viewport.width < 600 || Math.abs(x - viewport.width / 2) < viewport.width * .45);
+    if (behindText) continue;
     const medium = heart.size === "medium";
     const fontSize = heart.kind === "outline" ? (medium ? 10 : 9) : (medium ? 21 : 12);
     ctx.font = `bold ${fontSize}px "Courier New", monospace`;
@@ -558,9 +623,9 @@ function render(elapsed) {
   ctx.translate(viewport.x, viewport.y);
   ctx.scale(viewport.scale, viewport.scale);
   const rocking = progress(elapsed, 3400, 1400);
-  const angle = rocking * (Math.sin(elapsed * Math.PI * 2 / 3300) * 3.5 + Math.sin(elapsed * Math.PI * 2 / 6200 + .7) * .45) * Math.PI / 180;
+  const angle = rocking * (Math.sin(elapsed * Math.PI * 2 / 3300) * 2.15 + Math.sin(elapsed * Math.PI * 2 / 6200 + .7) * .3) * Math.PI / 180;
   const pivotX = 36 * CELL_W;
-  const pivotY = 59 * CELL_H;
+  const pivotY = 32 * CELL_H;
   ctx.translate(pivotX, pivotY);
   ctx.rotate(angle);
   ctx.translate(-pivotX, -pivotY);
@@ -588,11 +653,16 @@ function render(elapsed) {
 function frame(now) {
   if (now - lastFrame >= 30) {
     render(now - startedAt);
+    updateTerminal(now - startedAt);
     lastFrame = now;
   }
   requestAnimationFrame(frame);
 }
 
 window.addEventListener("resize", resizeCanvas);
+terminalLines.forEach((line) => setTerminalText(line, line.element.textContent));
+updateCountdown();
 resizeCanvas();
 if (!motionQuery.matches) requestAnimationFrame(frame);
+document.addEventListener("visibilitychange", updateCountdown);
+window.addEventListener("pageshow", updateCountdown);

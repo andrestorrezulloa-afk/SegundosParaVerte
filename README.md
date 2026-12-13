@@ -1,6 +1,6 @@
 # flores para ti miamor
 
-Sitio estático de una sola página: un ramo de flores ASCII que se construye con Canvas y ocupa toda la pantalla. Incluye rosas, tulipanes, margaritas, lirios, hortensias, hojas y una envoltura decorativa tenue. Los pétalos tienen espacios internos para distinguir cada flor. El fondo reúne caracteres y pequeñas figuras ASCII, corazones `<3` y siluetas de corazón de dos tamaños. Sus posiciones cambian por celdas a 10 FPS, con el ritmo de una terminal; el ramo conserva su balanceo continuo y el movimiento propio de cada flor. El título y la frase inferior usan colores planos.
+Sitio estático de una sola página: un contador hacia el 15 de diciembre de 2026 a las 18:30 en Bolivia y un ramo de flores ASCII construido con Canvas. Incluye rosas, tulipanes, margaritas, lirios, hortensias, hojas y una envoltura tenue. El fondo reúne caracteres y pequeñas figuras ASCII, corazones `<3` y siluetas de corazón de dos tamaños. Sus posiciones cambian por celdas a 10 FPS, con el ritmo de una terminal. El ramo gira levemente alrededor de su centro y cada flor conserva su movimiento propio. El contador, el título y la frase inferior se escriben carácter por carácter y cambian el color de letras individuales.
 
 Está hecho con HTML, CSS y JavaScript puro, sin dependencias ni compilación. Respeta la preferencia de movimiento reducido.
 
@@ -29,5 +29,6 @@ Los nuevos commits en `main` pueden generar despliegues automáticos.
 - **Flores:** ajusta las posiciones y tamaños del arreglo `flowers` en `flores.js`. Cada especie tiene su propia función de geometría.
 - **Envoltura y hojas:** modifica `makeWrapper` y `makeLeaves` en `flores.js`.
 - **Colores del ramo:** edita `palette` en `flores.js`.
+- **Fecha objetivo:** cambia la cadena de fecha con el desplazamiento `-04:00` en `flores.js`.
 - **Textos y fondo:** cambia el contenido de `index.html` y las reglas de `flores.css`.
-- **Animación:** ajusta los tiempos de construcción y el balanceo en `render`, los corazones en `makeHearts`, los signos del fondo en `ambientPatterns` y el ritmo de la cuadrícula con `BG_TICK_MS` en `flores.js`.
+- **Animación:** ajusta los tiempos de construcción y el giro en `render`, los corazones en `makeHearts`, los signos del fondo en `ambientPatterns` y el ritmo de la cuadrícula con `BG_TICK_MS` en `flores.js`.

@@ -3,17 +3,25 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#030307" />
-    <meta name="description" content="Un ramo de flores hecho de caracteres que crece para ti." />
+    <meta name="theme-color" content="#000000" />
+    <meta name="description" content="Una cuenta regresiva y un ramo de flores hechos con caracteres." />
     <title>flores para ti miamor</title>
     <link rel="stylesheet" href="flores.css" />
     <script src="flores.js" defer></script>
   </head>
   <body>
     <main class="flower-page">
-      <h1 class="page-title">flores para ti miamor</h1>
+      <header class="terminal-heading">
+        <section class="countdown" role="timer" aria-label="Tiempo restante para vernos">
+          <p id="counter-label" class="counter-label" data-terminal>segundos para verte miamor</p>
+          <p id="counter-time" class="counter-time" data-terminal>00d : 00h : 00m : 00s</p>
+          <p id="counter-total" class="counter-total" data-terminal>0 segundos para verte</p>
+          <p id="final-message" class="final-message" data-terminal hidden>¡Por fin llegó el momento de verte!</p>
+        </section>
+        <h1 id="page-title" class="page-title" data-terminal>flores para ti miamor</h1>
+      </header>
       <canvas id="bouquet" role="img" aria-label="Ramo de rosas, tulipanes, margaritas, lirios y hortensias que crece con caracteres luminosos"></canvas>
-      <p class="dedication">vi que le diste like en insta</p>
+      <p id="dedication" class="dedication" data-terminal>vi que le diste like en insta</p>
     </main>
   </body>
 </html>
