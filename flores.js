@@ -336,16 +336,29 @@ function makeFlower(flower, index) {
   return [...map.values()];
 }
 
-function makeParticles() {
-  return Array.from({ length: 84 }, (_, index) => ({
+function makeSparkles() {
+  return Array.from({ length: 132 }, (_, index) => ({
     x: noise(index, 1),
     y: noise(index, 2),
-    speed: .004 + noise(index, 3) * .013,
+    speed: .002 + noise(index, 3) * .008,
     phase: noise(index, 4) * Math.PI * 2,
-    size: 9 + noise(index, 5) * 7,
-    heart: index % 7 === 0,
-    char: index % 7 === 0 ? "<3" : index % 3 === 0 ? "+" : index % 4 === 0 ? "o" : "*",
+    size: 7 + noise(index, 5) * 7,
+    char: index % 3 === 0 ? "+" : index % 4 === 0 ? "o" : index % 5 === 0 ? "." : "*",
     color: [palette.hotPink, palette.yellow, palette.sky, palette.lilac, palette.white][index % 5],
+  }));
+}
+
+function makeHearts() {
+  return Array.from({ length: 44 }, (_, index) => ({
+    x: noise(index, 11),
+    y: noise(index, 12),
+    speed: .009 + noise(index, 13) * .015,
+    drift: (noise(index, 14) - .5) * .01,
+    wobble: .008 + noise(index, 15) * .012,
+    phase: noise(index, 16) * Math.PI * 2,
+    frequency: .45 + noise(index, 17) * .38,
+    size: index % 6 === 0 ? 22 : 12,
+    color: [palette.pastelPink, palette.hotPink, palette.lilac, palette.paleSky][index % 4],
   }));
 }
 
@@ -354,7 +367,8 @@ const leaves = makeLeaves();
 const wrapper = makeWrapper();
 const bow = makeBow();
 const blossoms = flowers.map(makeFlower);
-const particles = makeParticles();
+const sparkles = makeSparkles();
+const hearts = makeHearts();
 const startedAt = performance.now();
 const viewport = { width: 0, height: 0, dpr: 1, scale: 1, x: 0, y: 0 };
 let lastFrame = -Infinity;
@@ -374,41 +388,73 @@ function resizeCanvas() {
   render(motionQuery.matches ? 10000 : performance.now() - startedAt);
 }
 
-function drawCells(cells, amount, time, glow = 0, shift = 0, origin = null) {
+function drawCells(cells, amount, time, glow = 0, motion = null, origin = null) {
   if (amount <= 0) return;
   ctx.shadowBlur = glow;
+  const growth = origin ? .45 + .55 * amount : 1;
+  const ambient = time > 6800;
   for (const cell of cells) {
     if (cell.reveal > amount) continue;
     ctx.fillStyle = cell.color;
     ctx.shadowColor = cell.color;
     ctx.globalAlpha = .82 + .18 * Math.sin(time * .0018 + cell.x * .23 + cell.y * .17);
-    const growth = origin ? .45 + .55 * amount : 1;
     const x = origin ? origin.x + (cell.x - origin.x) * growth : cell.x;
     const y = origin ? origin.y + (cell.y - origin.y) * growth : cell.y;
-    ctx.fillText(cell.char, (x + shift) * CELL_W + CELL_W / 2, y * CELL_H + CELL_H / 2);
+    const petalFlutter = ambient && origin ? Math.sin(time * .0022 + cell.x * .37 + cell.y * .31) * .1 * cell.reveal : 0;
+    const leafFlutter = ambient && cells === leaves ? Math.sin(time * .0014 + cell.x * .16 + cell.y * .22) * .16 * cell.reveal : 0;
+    const stemFlutter = ambient && cells === stems ? Math.sin(time * .001 + cell.y * .09) * .2 * cell.reveal : 0;
+    ctx.fillText(cell.char,
+      (x + (motion?.x || 0) + petalFlutter + leafFlutter + stemFlutter) * CELL_W + CELL_W / 2,
+      (y + (motion?.y || 0)) * CELL_H + CELL_H / 2);
   }
   ctx.globalAlpha = 1;
   ctx.shadowBlur = 0;
 }
 
-function drawParticles(elapsed) {
-  const sparkle = progress(elapsed, 0, 900);
-  const hearts = progress(elapsed, 6800, 1100);
+function wrapUnit(value) {
+  return (value % 1 + 1) % 1;
+}
+
+function drawSparkles(elapsed) {
+  const appear = progress(elapsed, 0, 900);
+  if (appear <= 0) return;
   const time = elapsed / 1000;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  particles.forEach((particle, index) => {
-    if (viewport.width < 600 && index % 2 === 0) return;
-    const amount = particle.heart ? hearts : sparkle;
-    if (amount <= 0) return;
-    const x = (particle.x + Math.sin(time * .31 + particle.phase) * .008) * viewport.width;
-    const y = (((particle.y - time * particle.speed) % 1 + 1) % 1) * viewport.height;
+  sparkles.forEach((particle, index) => {
+    if (viewport.width < 600 && index % 3 === 0) return;
+    const x = wrapUnit(particle.x + Math.sin(time * .31 + particle.phase) * .008) * viewport.width;
+    const y = wrapUnit(particle.y - time * particle.speed) * viewport.height;
     ctx.font = `bold ${particle.size}px "Courier New", monospace`;
     ctx.fillStyle = particle.color;
     ctx.shadowColor = particle.color;
-    ctx.shadowBlur = particle.heart ? 9 : 5;
-    ctx.globalAlpha = amount * (.22 + .48 * Math.sin(time * 1.2 + particle.phase) ** 2);
+    ctx.shadowBlur = 5;
+    ctx.globalAlpha = appear * (.17 + .38 * Math.sin(time * 1.2 + particle.phase) ** 2);
     ctx.fillText(particle.char, x, y);
+  });
+  ctx.globalAlpha = 1;
+  ctx.shadowBlur = 0;
+}
+
+function drawHearts(elapsed) {
+  const appear = progress(elapsed, 300, 1200);
+  if (appear <= 0) return;
+  const time = elapsed / 1000;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  hearts.forEach((heart) => {
+    const x = wrapUnit(heart.x + time * heart.drift + Math.sin(time * heart.frequency + heart.phase) * heart.wobble) * viewport.width;
+    const y = wrapUnit(heart.y - time * heart.speed) * viewport.height;
+    const behindBouquet = Math.abs(x - viewport.width / 2) < viewport.width * .25 && y > viewport.height * .1 && y < viewport.height * .82;
+    const behindCaption = y > viewport.height - 100 && Math.abs(x - viewport.width / 2) < viewport.width * .45;
+    if (behindCaption) return;
+    const dim = behindBouquet ? .4 : 1;
+    ctx.font = `bold ${heart.size}px "Courier New", monospace`;
+    ctx.fillStyle = heart.color;
+    ctx.shadowColor = heart.color;
+    ctx.shadowBlur = heart.size === 22 ? 8 : 5;
+    ctx.globalAlpha = appear * dim * (heart.size === 22 ? .19 : .3) * (.8 + .2 * Math.sin(time * 1.1 + heart.phase));
+    ctx.fillText("<3", x, y);
   });
   ctx.globalAlpha = 1;
   ctx.shadowBlur = 0;
@@ -417,7 +463,8 @@ function drawParticles(elapsed) {
 function render(elapsed) {
   ctx.setTransform(viewport.dpr, 0, 0, viewport.dpr, 0, 0);
   ctx.clearRect(0, 0, viewport.width, viewport.height);
-  drawParticles(elapsed);
+  drawSparkles(elapsed);
+  drawHearts(elapsed);
   ctx.save();
   ctx.translate(viewport.x, viewport.y);
   ctx.scale(viewport.scale, viewport.scale);
@@ -431,8 +478,12 @@ function render(elapsed) {
   drawCells(bow, progress(elapsed, 1900, 800), elapsed, 4);
   blossoms.forEach((cells, index) => {
     const bloom = progress(elapsed, 2900 + index * 240, 1800);
-    const sway = elapsed > 6800 ? Math.sin(elapsed * .00065 + index) * .28 : 0;
-    drawCells(cells, bloom, elapsed, 5, sway, flowers[index]);
+    const ambient = progress(elapsed, 6400, 800);
+    const motion = {
+      x: ambient * (Math.sin(elapsed * (.00088 + index * .00003) + index * 1.2) * .58 + Math.sin(elapsed * .00047 + index * .6) * .24),
+      y: ambient * Math.sin(elapsed * (.0011 + index * .00002) + index * 1.45) * .22,
+    };
+    drawCells(cells, bloom, elapsed, 5, motion, flowers[index]);
   });
   ctx.restore();
 }
