@@ -1,0 +1,70 @@
+:root {
+  color-scheme: dark;
+  font-family: "Trebuchet MS", ui-rounded, system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html { min-height: 100%; }
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  padding: clamp(22px, 4vw, 42px) 14px;
+  display: grid;
+  place-items: center;
+  color: #fff5fc;
+  background:
+    radial-gradient(circle at 50% 39%, rgba(108, 35, 135, .42), transparent 45%),
+    radial-gradient(circle at 8% 11%, rgba(255, 20, 147, .16), transparent 34%),
+    radial-gradient(circle at 90% 86%, rgba(128, 223, 255, .15), transparent 32%),
+    #150b2b;
+}
+
+.flower-page {
+  width: min(100%, 770px);
+  text-align: center;
+}
+
+h1 {
+  margin: 0 0 18px;
+  color: #fff5fc;
+  font-size: clamp(1.15rem, 2.7vw, 1.6rem);
+  font-weight: 700;
+  letter-spacing: .08em;
+}
+
+.canvas-frame {
+  width: min(100%, 720px);
+  margin: 0 auto;
+  padding: 8px;
+  border: 1px solid rgba(255, 133, 200, .46);
+  border-radius: 28px;
+  background:
+    radial-gradient(ellipse at 50% 36%, rgba(78, 29, 111, .5), transparent 64%),
+    linear-gradient(155deg, #24103d, #100922 78%);
+  box-shadow: 0 0 0 5px rgba(255, 133, 200, .06), 0 24px 70px rgba(6, 3, 22, .45), inset 0 0 60px rgba(255, 20, 147, .06);
+  overflow: hidden;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 720 / 832;
+}
+
+.dedication {
+  margin: 22px 0 0;
+  color: #ff85c8;
+  font-size: clamp(1.3rem, 4.5vw, 2rem);
+  font-weight: 800;
+  text-shadow: 0 0 20px rgba(255, 20, 147, .45);
+}
+
+@media (max-width: 520px) {
+  body { padding: 18px 10px; }
+  h1 { margin-bottom: 12px; }
+  .canvas-frame { padding: 4px; border-radius: 18px; }
+  .dedication { margin-top: 16px; }
+}
