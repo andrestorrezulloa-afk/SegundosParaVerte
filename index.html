@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f76db4" />
+    <meta name="description" content="Una cuenta regresiva llena de color hasta nuestro momento." />
+    <title>Segundos para verte 💗</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="script.js" defer></script>
+  </head>
+  <body>
+    <div class="floating-shapes" aria-hidden="true">
+      <span>♥</span><span>✦</span><span>♥</span><span>✧</span>
+      <span>♥</span><span>✦</span><span>♥</span><span>✧</span>
+      <span>♥</span><span>✦</span><span>♥</span><span>✧</span>
+    </div>
+    <div class="celebration" id="celebration" aria-hidden="true"></div>
+
+    <main class="countdown" aria-labelledby="page-title">
+      <p class="eyebrow">♡ Una espera que vale la pena ♡</p>
+      <h1 id="page-title">Segundos para verte <span>miamor</span></h1>
+      <p class="subtitle">Cada segundo nos acerca un poquito más ✨</p>
+
+      <div class="timer" role="timer" aria-label="Tiempo restante">
+        <div class="time-unit"><span class="time-value" id="days">00</span><span class="time-label">Días</span></div>
+        <div class="time-unit"><span class="time-value" id="hours">00</span><span class="time-label">Horas</span></div>
+        <div class="time-unit"><span class="time-value" id="minutes">00</span><span class="time-label">Minutos</span></div>
+        <div class="time-unit"><span class="time-value" id="seconds">00</span><span class="time-label">Segundos</span></div>
+      </div>
+
+      <p class="total-seconds"><span id="total-seconds">0</span> segundos para verte</p>
+      <p class="final-message" id="final-message" role="status" hidden>¡Por fin llegó el momento de verte!</p>
+    </main>
+  </body>
+</html>
