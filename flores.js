@@ -25,12 +25,14 @@ const palette = {
 };
 
 const flowers = [
-  { x: 14, y: 18, radius: 7.5, petals: 7, rotation: .2, colors: [palette.hotPink, palette.pastelPink, palette.fuchsia] },
-  { x: 28, y: 11, radius: 8.7, petals: 8, rotation: .1, colors: [palette.lilac, palette.pastelPink, palette.violet] },
-  { x: 44, y: 12, radius: 8.5, petals: 7, rotation: .4, colors: [palette.fuchsia, palette.hotPink, palette.pastelPink] },
-  { x: 58, y: 19, radius: 7.5, petals: 8, rotation: .15, colors: [palette.sky, palette.lilac, palette.pastelPink] },
-  { x: 22, y: 29, radius: 6.8, petals: 7, rotation: .35, colors: [palette.pastelPink, palette.hotPink, palette.lilac] },
-  { x: 50, y: 29, radius: 7.1, petals: 8, rotation: .25, colors: [palette.violet, palette.lilac, palette.fuchsia] },
+  { type: "daisy", x: 14, y: 17, radius: 6.5, petals: 9, rotation: .15, colors: [palette.hotPink, palette.pastelPink, palette.fuchsia] },
+  { type: "long", x: 36, y: 11, radius: 7.4, petals: 6, rotation: .18, colors: [palette.lilac, palette.pastelPink, palette.violet] },
+  { type: "tulip", x: 58, y: 17, radius: 7.1, colors: [palette.fuchsia, palette.pastelPink, palette.hotPink] },
+  { type: "tulip", x: 19, y: 29, radius: 6.5, colors: [palette.pastelPink, palette.hotPink, palette.lilac] },
+  { type: "daisy", x: 36, y: 29, radius: 6.1, petals: 8, rotation: .3, colors: [palette.sky, palette.lilac, palette.pastelPink] },
+  { type: "long", x: 53, y: 30, radius: 6.7, petals: 5, rotation: .1, colors: [palette.violet, palette.lilac, palette.fuchsia] },
+  { type: "filler", x: 7, y: 29, radius: 2.8, petals: 6, rotation: .2, colors: [palette.yellow, palette.pastelPink, palette.hotPink] },
+  { type: "filler", x: 65, y: 30, radius: 2.8, petals: 6, rotation: .4, colors: [palette.lilac, palette.sky, palette.pastelPink] },
 ];
 
 function clamp(value, min = 0, max = 1) {
@@ -65,8 +67,8 @@ function drawText(map, x, y, lines, color, revealByRow = false) {
 function stemPoint(flower, index, t) {
   const curve = t * t * (3 - 2 * t);
   return {
-    x: 36 + (flower.x - 36) * curve + Math.sin(Math.PI * t) * (index - 2.5) * .45,
-    y: 55 + (flower.y + 1 - 55) * t,
+    x: 36 + (flower.x - 36) * curve + Math.sin(Math.PI * t) * (index - 3.5) * .34,
+    y: 59 + (flower.y + 1 - 59) * t,
   };
 }
 
@@ -139,8 +141,8 @@ function makeLeaves() {
 
 function makeWrapper() {
   const map = new Map();
-  for (let y = 38; y <= 56; y += 1) {
-    const t = (y - 38) / 18;
+  for (let y = 38; y <= 61; y += 1) {
+    const t = (y - 38) / 23;
     const left = Math.round(7 + 28 * t);
     const right = Math.round(65 - 28 * t);
     for (let x = left; x <= right; x += 1) {
@@ -159,62 +161,77 @@ function makeWrapper() {
 
 function makeBow() {
   const map = new Map();
-  drawText(map, 28, 51, [" .-@@-. .-@@-. ", "(@@@@@)x(@@@@@)", " '-@@-'|'-@@-' "], palette.hotPink, true);
-  const knot = map.get("35,52");
+  drawText(map, 28, 53, [" .-@@-. .-@@-. ", "(@@@@@)x(@@@@@)", " '-@@-'|'-@@-' "], palette.hotPink, true);
+  drawText(map, 31, 56, [" \\   |   / ", "  \\  |  /  ", "   \\ | /   ", "    \\|/    "], palette.pastelPink, true);
+  const knot = map.get("35,54");
   if (knot) knot.color = palette.yellow;
   return [...map.values()];
 }
 
 function makeFlower(flower, index) {
   const map = new Map();
-  const reach = Math.ceil(flower.radius * 1.8);
+  const radius = flower.radius;
+  const reach = Math.ceil(radius * 1.65);
   for (let y = flower.y - reach; y <= flower.y + reach; y += 1) {
     for (let x = flower.x - reach; x <= flower.x + reach; x += 1) {
       const dx = (x - flower.x) * .78;
       const dy = y - flower.y;
-      const center = Math.hypot(dx / (flower.radius * .31), dy / (flower.radius * .31));
+      const distance = Math.hypot(dx, dy);
+
+      if (flower.type === "tulip") {
+        const u = dx / radius;
+        const v = dy / radius;
+        const bodyWidth = .82 - .64 * ((v + .3) / 1.05);
+        const inCup = v >= -.3 && v <= .75 && Math.abs(u) <= bodyWidth;
+        let inTip = false;
+        for (const tip of [-.56, 0, .56]) {
+          const top = tip === 0 ? -1.22 : -1.06;
+          const tipProgress = (v - top) / (-.2 - top);
+          if (tipProgress >= 0 && tipProgress <= 1 && Math.abs(u - tip) <= .31 * tipProgress ** .78) {
+            inTip = true;
+          }
+        }
+        if (!inCup && !inTip) continue;
+
+        const goldCenter = Math.abs(u) < .19 && v > .12 && v < .38;
+        const edge = inCup && Math.abs(Math.abs(u) - bodyWidth) < .13;
+        const texture = noise(x, y, index);
+        const char = goldCenter ? "o" : edge ? ":" : inTip ? texture > .5 ? "#" : "x" : texture > .5 ? "@" : "*";
+        const tone = u < -.16 ? 0 : u > .16 ? 2 : 1;
+        const color = goldCenter ? palette.gold : flower.colors[tone];
+        addCell(map, x, y, char, color, clamp((distance - radius * .12) / (radius * 1.18)));
+        continue;
+      }
+
+      const centerSize = flower.type === "long" ? .21 : flower.type === "filler" ? .3 : .26;
+      const center = distance / (radius * centerSize);
       if (center <= 1) {
-        const char = center < .48 ? "@" : noise(x, y, index) > .45 ? "o" : "#";
+        const char = center < .52 ? "@" : noise(x, y, index) > .45 ? "o" : "#";
         addCell(map, x, y, char, center < .55 ? palette.yellow : palette.gold, 0);
         continue;
       }
 
+      const long = flower.type === "long";
+      const filler = flower.type === "filler";
+      const offset = radius * (filler ? .43 : long ? .53 : .58);
+      const length = radius * (filler ? .65 : long ? .93 : .67);
+      const width = radius * (filler ? .32 : long ? .25 : .23);
       let petalScore = Infinity;
       let petalIndex = 0;
       for (let petal = 0; petal < flower.petals; petal += 1) {
         const angle = flower.rotation + petal * Math.PI * 2 / flower.petals;
-        const radial = dx * Math.cos(angle) + dy * Math.sin(angle) - flower.radius * .58;
+        const radial = dx * Math.cos(angle) + dy * Math.sin(angle) - offset;
         const sideways = -dx * Math.sin(angle) + dy * Math.cos(angle);
-        const score = (radial / (flower.radius * .68)) ** 2 + (sideways / (flower.radius * .38)) ** 2;
+        const score = (radial / length) ** 2 + (sideways / width) ** 2;
         if (score < petalScore) { petalScore = score; petalIndex = petal; }
       }
       if (petalScore > 1) continue;
       const texture = noise(x, y, index + petalIndex);
-      const char = petalScore > .82 ? texture > .5 ? "." : ":" : petalScore > .55 ? texture > .5 ? "+" : "x" : texture > .48 ? "@" : "*";
-      const tone = petalScore > .77 ? 1 : petalIndex % 3 === 0 ? 2 : 0;
-      const distance = Math.hypot(dx, dy);
-      const reveal = clamp((distance - flower.radius * .2) / (flower.radius * 1.04));
+      const char = petalScore > .83 ? texture > .5 ? "." : ":" : petalScore > .5 ? texture > .5 ? "+" : "x" : long ? "@" : "*";
+      const tone = petalScore > .78 ? 1 : petalIndex % 3 === 0 ? 2 : 0;
+      const reveal = clamp((distance - radius * .16) / (radius * (long ? 1.3 : 1.12)));
       addCell(map, x, y, char, flower.colors[tone], reveal);
     }
-  }
-  return [...map.values()];
-}
-
-function makeCharacter() {
-  const map = new Map();
-  drawText(map, 30, 54, [
-    " /|       |\\ ",
-    "/ |       | \\",
-    "  /\\___/\\  ",
-    " ( o   o ) ",
-    " (   w   ) ",
-    "  \\  ^  /  ",
-    "  /|___|\\  ",
-    " /_|___|_\\ ",
-  ], palette.white, true);
-  for (const cell of map.values()) {
-    if (cell.char === "o" || cell.char === "w") cell.color = palette.hotPink;
-    if (cell.y === 56 && (cell.char === "/" || cell.char === "\\")) cell.color = palette.pastelPink;
   }
   return [...map.values()];
 }
@@ -235,7 +252,6 @@ const leaves = makeLeaves();
 const wrapper = makeWrapper();
 const bow = makeBow();
 const blossoms = flowers.map(makeFlower);
-const character = makeCharacter();
 const particles = makeParticles();
 const startedAt = performance.now();
 let lastFrame = -Infinity;
@@ -264,9 +280,9 @@ function drawCells(cells, amount, time, glow = 0, shift = 0) {
 }
 
 function drawParticles(elapsed) {
-  const amount = progress(elapsed, 7400, 900);
+  const amount = progress(elapsed, 6900, 900);
   if (amount <= 0) return;
-  const time = Math.max(0, elapsed - 7400) / 1000;
+  const time = Math.max(0, elapsed - 6900) / 1000;
   ctx.shadowBlur = 7;
   particles.forEach((particle) => {
     const x = particle.x + Math.sin(time * .8 + particle.phase) * 1.5;
@@ -292,10 +308,9 @@ function render(elapsed) {
   drawCells(bow, progress(elapsed, 1050, 700), elapsed, 4);
   blossoms.forEach((cells, index) => {
     const bloom = progress(elapsed, 3000 + index * 300, 1600);
-    const sway = elapsed > 7100 ? Math.sin(elapsed * .00065 + index) * .35 : 0;
+    const sway = elapsed > 6900 ? Math.sin(elapsed * .00065 + index) * .35 : 0;
     drawCells(cells, bloom, elapsed, 5, sway);
   });
-  drawCells(character, progress(elapsed, 6300, 850), elapsed, 2);
   drawParticles(elapsed);
 }
 

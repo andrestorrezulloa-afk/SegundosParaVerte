@@ -16,10 +16,10 @@ body {
   place-items: center;
   color: #fff5fc;
   background:
-    radial-gradient(circle at 50% 39%, rgba(108, 35, 135, .42), transparent 45%),
-    radial-gradient(circle at 8% 11%, rgba(255, 20, 147, .16), transparent 34%),
-    radial-gradient(circle at 90% 86%, rgba(128, 223, 255, .15), transparent 32%),
-    #150b2b;
+    radial-gradient(circle at 50% 39%, rgba(65, 21, 92, .29), transparent 45%),
+    radial-gradient(circle at 8% 11%, rgba(255, 20, 147, .09), transparent 34%),
+    radial-gradient(circle at 90% 86%, rgba(54, 91, 145, .13), transparent 32%),
+    #080512;
 }
 
 .flower-page {
@@ -42,9 +42,9 @@ h1 {
   border: 1px solid rgba(255, 133, 200, .46);
   border-radius: 28px;
   background:
-    radial-gradient(ellipse at 50% 36%, rgba(78, 29, 111, .5), transparent 64%),
-    linear-gradient(155deg, #24103d, #100922 78%);
-  box-shadow: 0 0 0 5px rgba(255, 133, 200, .06), 0 24px 70px rgba(6, 3, 22, .45), inset 0 0 60px rgba(255, 20, 147, .06);
+    radial-gradient(ellipse at 50% 36%, rgba(64, 20, 93, .3), transparent 64%),
+    linear-gradient(155deg, #140b25, #070512 78%);
+  box-shadow: 0 0 0 5px rgba(255, 133, 200, .06), 0 24px 70px rgba(2, 1, 9, .65), inset 0 0 65px rgba(255, 20, 147, .04);
   overflow: hidden;
 }
 
@@ -56,10 +56,10 @@ canvas {
 
 .dedication {
   margin: 22px 0 0;
-  color: #ff85c8;
+  color: #ff9bd4;
   font-size: clamp(1.3rem, 4.5vw, 2rem);
   font-weight: 800;
-  text-shadow: 0 0 20px rgba(255, 20, 147, .45);
+  text-shadow: 0 0 12px rgba(255, 20, 147, .55), 0 0 28px rgba(199, 125, 255, .28);
 }
 
 @media (max-width: 520px) {

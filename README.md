@@ -4,7 +4,7 @@ Página estática y colorida con una cuenta regresiva hasta el **martes 15 de di
 
 Muestra días, horas, minutos y segundos, además del total de segundos restantes. Al llegar a cero aparece el mensaje «¡Por fin llegó el momento de verte!» con una breve animación de confeti y corazones. Las personas que prefieren movimiento reducido no reciben esa animación.
 
-La página independiente [`flores.html`](flores.html) muestra un ramo de seis flores construido con caracteres en Canvas. Tallos, envoltura, hojas, flores y un pequeño personaje aparecen por etapas; después permanecen visibles con un movimiento ambiental suave. No utiliza imágenes, GIF, videos ni bibliotecas externas.
+La página independiente [`flores.html`](flores.html) muestra un ramo de flores variadas construido con caracteres en Canvas: margaritas, pétalos alargados, tulipanes y flores pequeñas de relleno. Tallos, envoltura, hojas y flores aparecen por etapas; después permanecen visibles con un movimiento ambiental suave. No utiliza imágenes, GIF, videos ni bibliotecas externas. Bajo el ramo aparece «vi que le diste like en insta».
 
 ## Ejecutar localmente
 
