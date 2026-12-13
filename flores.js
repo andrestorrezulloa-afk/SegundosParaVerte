@@ -28,15 +28,15 @@ const palette = {
 };
 
 const flowers = [
-  { type: "rose", x: 13, y: 17, radius: 7.2, colors: [palette.hotPink, palette.pastelPink, palette.lightPink] },
-  { type: "hydrangea", x: 35, y: 11, radius: 8.4, colors: [palette.sky, palette.paleSky, palette.blue] },
-  { type: "lily", x: 58, y: 17, radius: 7.7, petals: 6, rotation: .18, colors: [palette.paleSky, palette.white, palette.sky] },
-  { type: "tulip", x: 20, y: 29, radius: 6.8, colors: [palette.fuchsia, palette.pastelPink, palette.hotPink] },
-  { type: "daisy", x: 37, y: 29, radius: 6.8, petals: 10, rotation: .2, colors: [palette.sky, palette.white, palette.paleSky] },
-  { type: "rose", x: 55, y: 30, radius: 6.7, colors: [palette.violet, palette.lilac, palette.pastelPink] },
-  { type: "filler", x: 6, y: 30, radius: 2.8, petals: 6, rotation: .2, colors: [palette.paleSky, palette.sky, palette.blue] },
-  { type: "filler", x: 66, y: 30, radius: 2.8, petals: 6, rotation: .4, colors: [palette.pastelPink, palette.lightPink, palette.hotPink] },
-  { type: "filler", x: 45, y: 21, radius: 2.5, petals: 6, rotation: .1, colors: [palette.sky, palette.paleSky, palette.lilac] },
+  { type: "rose", x: 17, y: 17, radius: 7.2, colors: [palette.hotPink, palette.pastelPink, palette.lightPink] },
+  { type: "hydrangea", x: 35, y: 13, radius: 8.4, colors: [palette.sky, palette.paleSky, palette.blue] },
+  { type: "lily", x: 54, y: 17, radius: 7.7, petals: 6, rotation: .18, colors: [palette.paleSky, palette.white, palette.sky] },
+  { type: "tulip", x: 24, y: 27, radius: 6.8, colors: [palette.fuchsia, palette.pastelPink, palette.hotPink] },
+  { type: "daisy", x: 37, y: 27, radius: 6.8, petals: 10, rotation: .2, colors: [palette.sky, palette.white, palette.paleSky] },
+  { type: "rose", x: 50, y: 27, radius: 6.7, colors: [palette.violet, palette.lilac, palette.pastelPink] },
+  { type: "filler", x: 10, y: 27, radius: 2.8, petals: 6, rotation: .2, colors: [palette.paleSky, palette.sky, palette.blue] },
+  { type: "filler", x: 62, y: 28, radius: 2.8, petals: 6, rotation: .4, colors: [palette.pastelPink, palette.lightPink, palette.hotPink] },
+  { type: "filler", x: 45, y: 19, radius: 2.5, petals: 6, rotation: .1, colors: [palette.sky, palette.paleSky, palette.lilac] },
 ];
 
 function clamp(value, min = 0, max = 1) {
@@ -119,10 +119,12 @@ function makeLeaves() {
 
   // Hojas amplias que sobresalen de la envoltura y enmarcan el ramo.
   [
-    { x: 23, y: 42, vx: -18, vy: -7 },
-    { x: 49, y: 42, vx: 18, vy: -7 },
-    { x: 30, y: 45, vx: -15, vy: -4 },
-    { x: 42, y: 45, vx: 15, vy: -4 },
+    { x: 23, y: 37, vx: -14, vy: -8 },
+    { x: 49, y: 37, vx: 14, vy: -8 },
+    { x: 30, y: 41, vx: -13, vy: -5 },
+    { x: 42, y: 41, vx: 13, vy: -5 },
+    { x: 31, y: 35, vx: -8, vy: -7 },
+    { x: 41, y: 35, vx: 8, vy: -7 },
   ].forEach((leaf, index) => {
     const axis = Math.hypot(leaf.vx, leaf.vy);
     for (let y = leaf.y - 11; y <= leaf.y + 5; y += 1) {
@@ -145,15 +147,20 @@ function makeLeaves() {
 
 function makeWrapper() {
   const map = new Map();
-  for (let y = 38; y <= 61; y += 1) {
-    const t = (y - 38) / 23;
-    const left = Math.round(7 + 28 * t);
-    const right = Math.round(65 - 28 * t);
+  for (let y = 32; y <= 61; y += 1) {
+    const t = (y - 32) / 29;
+    const contraction = t < .38
+      ? .1 * (t / .38) ** 1.35
+      : .1 + .9 * ((t - .38) / .62) ** 1.45;
+    const left = Math.round(9 + 27 * contraction + Math.sin(y * .52) * .7);
+    const right = Math.round(63 - 27 * contraction + Math.sin(y * .43 + 1) * .7);
     for (let x = left; x <= right; x += 1) {
-      const top = 38 + Math.round(2 * Math.abs((x - 36) / 29) ** 1.4);
+      const top = 32 + Math.round(2.2 * (1 - Math.abs((x - 36) / 28)) + Math.sin(x * .32) * .45);
       if (y < top) continue;
       const edge = x === left || x === right || y === top;
-      const fold = Math.abs(x - (25 + 11 * t)) < .8 || Math.abs(x - (47 - 11 * t)) < .8;
+      const foldLeft = 23 + 13 * contraction ** .7 + Math.sin(y * .28) * .4;
+      const foldRight = 49 - 13 * contraction ** .7 + Math.sin(y * .33) * .4;
+      const fold = Math.abs(x - foldLeft) < .8 || Math.abs(x - foldRight) < .8;
       const fleck = noise(x, y, 4);
       const char = edge ? "#" : fold ? "+" : fleck > .8 ? "*" : fleck > .38 ? ":" : ".";
       const color = edge ? palette.pastelPink : fold ? palette.white : fleck > .65 ? palette.lilac : palette.violet;

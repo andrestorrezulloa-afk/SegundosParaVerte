@@ -30,6 +30,20 @@ canvas {
 
 canvas { display: block; }
 
+.page-title {
+  position: fixed;
+  z-index: 1;
+  top: max(18px, env(safe-area-inset-top));
+  right: 16px;
+  left: 16px;
+  margin: 0;
+  color: #ffb7d5;
+  font-size: clamp(1.45rem, 2.5vw, 2.15rem);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+
 .dedication {
   position: fixed;
   z-index: 1;
@@ -40,21 +54,25 @@ canvas { display: block; }
   max-width: calc(100% - 32px);
   margin: 0 auto;
   color: #ffb7d5;
-  font-size: clamp(1.15rem, 2.2vw, 2rem);
-  font-weight: 800;
+  font-size: clamp(.95rem, 1.75vw, 1.5rem);
+  font-weight: 600;
   letter-spacing: .015em;
   line-height: 1.25;
   text-align: center;
-  text-shadow: 0 0 12px rgba(255, 20, 147, .45), 0 0 30px rgba(199, 125, 255, .2);
   opacity: 0;
   transform: translateY(10px);
   animation: dedication-arrive 1.1s ease-out 7.1s forwards;
 }
 
 @media (max-width: 600px) {
+  .page-title {
+    top: max(20px, env(safe-area-inset-top));
+    font-size: clamp(1.3rem, 5.5vw, 1.7rem);
+  }
+
   .dedication {
     bottom: max(34px, env(safe-area-inset-bottom));
-    font-size: clamp(1.1rem, 5vw, 1.5rem);
+    font-size: clamp(.94rem, 4vw, 1.22rem);
   }
 }
 
