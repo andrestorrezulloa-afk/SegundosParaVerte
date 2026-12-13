@@ -1,6 +1,6 @@
 # flores para ti miamor
 
-Sitio estático de una sola página: un ramo de flores ASCII que se construye con Canvas y ocupa toda la pantalla. Incluye rosas, tulipanes, margaritas, lirios, hortensias, hojas, una envoltura decorativa, destellos y corazones flotantes. El título y la frase inferior usan colores planos; los caracteres del ramo conservan su brillo.
+Sitio estático de una sola página: un ramo de flores ASCII que se construye con Canvas y ocupa toda la pantalla. Incluye rosas, tulipanes, margaritas, lirios, hortensias, hojas y una envoltura decorativa. El fondo reúne caracteres y pequeñas figuras ASCII, corazones `<3` y siluetas de corazón de dos tamaños. El ramo se balancea desde la unión de los tallos y cada flor tiene un movimiento propio. El título y la frase inferior usan colores planos; los caracteres del ramo conservan su brillo.
 
 Está hecho con HTML, CSS y JavaScript puro, sin dependencias ni compilación. Respeta la preferencia de movimiento reducido.
 
@@ -30,4 +30,4 @@ Los nuevos commits en `main` pueden generar despliegues automáticos.
 - **Envoltura y hojas:** modifica `makeWrapper` y `makeLeaves` en `flores.js`.
 - **Colores del ramo:** edita `palette` en `flores.js`.
 - **Textos y fondo:** cambia el contenido de `index.html` y las reglas de `flores.css`.
-- **Animación:** ajusta los tiempos de construcción en `render` y las trayectorias de `makeHearts` en `flores.js`.
+- **Animación:** ajusta los tiempos de construcción y el balanceo en `render`, los corazones en `makeHearts` y los signos del fondo en `ambientPatterns` de `flores.js`.

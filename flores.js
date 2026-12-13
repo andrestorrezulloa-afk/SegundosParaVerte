@@ -343,29 +343,41 @@ function makeFlower(flower, index) {
   return [...map.values()];
 }
 
+const ambientPatterns = [
+  ".", ":", "*", "+", "x", "X", "o", "O", "@", "#", "~", "-", "=", "/",
+  "++", "+++", "**", "xo", "(o)", "*:*", "x+x", ".+.", "/+\\",
+  "  +  \n +++ \n  +  ", "  .  \n .+. \n  .  ", " x \nx x\n x ",
+];
+const heartOutlines = {
+  small: [" /\\ /\\ ", "(  V  )", " \\   / ", "  \\ /  ", "   V   "],
+  medium: ["  /\\   /\\  ", " /  \\ /  \\ ", "(    V    )", " \\       / ", "  \\     /  ", "   \\   /   ", "    \\ /    ", "     V     "],
+};
+
 function makeSparkles() {
-  return Array.from({ length: 132 }, (_, index) => ({
+  return Array.from({ length: 184 }, (_, index) => ({
     x: noise(index, 1),
     y: noise(index, 2),
-    speed: .002 + noise(index, 3) * .008,
+    speed: .002 + noise(index, 3) * .012,
+    drift: (noise(index, 6) - .5) * .006,
     phase: noise(index, 4) * Math.PI * 2,
-    size: 7 + noise(index, 5) * 7,
-    char: index % 3 === 0 ? "+" : index % 4 === 0 ? "o" : index % 5 === 0 ? "." : "*",
-    color: [palette.hotPink, palette.yellow, palette.sky, palette.lilac, palette.white][index % 5],
+    size: index % 9 === 0 ? 13 : 8 + noise(index, 5) * 4,
+    pattern: ambientPatterns[index % ambientPatterns.length],
+    color: [palette.hotPink, palette.yellow, palette.sky, palette.lilac, palette.white, palette.paleSky][index % 6],
   }));
 }
 
 function makeHearts() {
-  return Array.from({ length: 44 }, (_, index) => ({
+  return Array.from({ length: 68 }, (_, index) => ({
     x: noise(index, 11),
     y: noise(index, 12),
-    speed: .009 + noise(index, 13) * .015,
-    drift: (noise(index, 14) - .5) * .01,
+    speed: .009 + noise(index, 13) * .019,
+    drift: (noise(index, 14) - .5) * .014,
     wobble: .008 + noise(index, 15) * .012,
     phase: noise(index, 16) * Math.PI * 2,
     frequency: .45 + noise(index, 17) * .38,
-    size: index % 6 === 0 ? 22 : 12,
-    color: [palette.pastelPink, palette.hotPink, palette.lilac, palette.paleSky][index % 4],
+    size: index % 6 === 0 ? "medium" : "small",
+    kind: index % 3 === 0 ? "outline" : "text",
+    color: [palette.pastelPink, palette.hotPink, palette.lilac, palette.paleSky, palette.white][index % 5],
   }));
 }
 
@@ -407,12 +419,15 @@ function drawCells(cells, amount, time, glow = 0, motion = null, origin = null) 
     ctx.globalAlpha = .82 + .18 * Math.sin(time * .0018 + cell.x * .23 + cell.y * .17);
     const x = origin ? origin.x + (cell.x - origin.x) * growth : cell.x;
     const y = origin ? origin.y + (cell.y - origin.y) * growth : cell.y;
-    const petalFlutter = ambient && origin ? Math.sin(time * .0022 + cell.x * .37 + cell.y * .31) * .1 * cell.reveal : 0;
-    const leafFlutter = ambient && cells === leaves ? Math.sin(time * .0014 + cell.x * .16 + cell.y * .22) * .16 * cell.reveal : 0;
-    const stemFlutter = ambient && cells === stems ? Math.sin(time * .001 + cell.y * .09) * .2 * cell.reveal : 0;
+    const petalFlutter = ambient && origin ? Math.sin(time * .0022 + cell.x * .37 + cell.y * .31) * .19 * cell.reveal : 0;
+    const leafFlutter = ambient && cells === leaves ? Math.sin(time * .0016 + cell.x * .16 + cell.y * .22) * .25 * cell.reveal : 0;
+    const stemFlutter = ambient && cells === stems ? Math.sin(time * .0012 + cell.y * .09) * .24 * cell.reveal : 0;
+    const localAngle = motion?.angle || 0;
+    const rotatedX = origin ? origin.x + (x - origin.x) * Math.cos(localAngle) - (y - origin.y) * Math.sin(localAngle) : x;
+    const rotatedY = origin ? origin.y + (x - origin.x) * Math.sin(localAngle) + (y - origin.y) * Math.cos(localAngle) : y;
     ctx.fillText(cell.char,
-      (x + (motion?.x || 0) + petalFlutter + leafFlutter + stemFlutter) * CELL_W + CELL_W / 2,
-      (y + (motion?.y || 0)) * CELL_H + CELL_H / 2);
+      (rotatedX + (motion?.x || 0) + petalFlutter + leafFlutter + stemFlutter) * CELL_W + CELL_W / 2,
+      (rotatedY + (motion?.y || 0)) * CELL_H + CELL_H / 2);
   }
   ctx.globalAlpha = 1;
   ctx.shadowBlur = 0;
@@ -429,15 +444,19 @@ function drawSparkles(elapsed) {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   sparkles.forEach((particle, index) => {
-    if (viewport.width < 600 && index % 3 === 0) return;
-    const x = wrapUnit(particle.x + Math.sin(time * .31 + particle.phase) * .008) * viewport.width;
+    if (viewport.width < 600 && index % 5 === 0) return;
+    const x = wrapUnit(particle.x + time * particle.drift + Math.sin(time * .31 + particle.phase) * .008) * viewport.width;
     const y = wrapUnit(particle.y - time * particle.speed) * viewport.height;
     ctx.font = `bold ${particle.size}px "Courier New", monospace`;
     ctx.fillStyle = particle.color;
     ctx.shadowColor = particle.color;
-    ctx.shadowBlur = 5;
-    ctx.globalAlpha = appear * (.17 + .38 * Math.sin(time * 1.2 + particle.phase) ** 2);
-    ctx.fillText(particle.char, x, y);
+    ctx.shadowBlur = 3;
+    const behindBouquet = Math.abs(x - viewport.width / 2) < viewport.width * .23 && y > viewport.height * .12 && y < viewport.height * .86;
+    const behindText = (y < 62 || y > viewport.height - 75) && Math.abs(x - viewport.width / 2) < viewport.width * .4;
+    const dim = behindText ? .25 : behindBouquet ? .5 : 1;
+    ctx.globalAlpha = appear * dim * (.36 + .36 * Math.sin(time * (1.1 + index % 4 * .13) + particle.phase) ** 2);
+    const lines = particle.pattern.split("\n");
+    lines.forEach((line, row) => ctx.fillText(line, x, y + (row - (lines.length - 1) / 2) * particle.size * .78));
   });
   ctx.globalAlpha = 1;
   ctx.shadowBlur = 0;
@@ -455,13 +474,20 @@ function drawHearts(elapsed) {
     const behindBouquet = Math.abs(x - viewport.width / 2) < viewport.width * .25 && y > viewport.height * .1 && y < viewport.height * .82;
     const behindCaption = y > viewport.height - 100 && Math.abs(x - viewport.width / 2) < viewport.width * .45;
     if (behindCaption) return;
-    const dim = behindBouquet ? .4 : 1;
-    ctx.font = `bold ${heart.size}px "Courier New", monospace`;
+    const dim = behindBouquet ? .32 : 1;
+    const medium = heart.size === "medium";
+    const fontSize = heart.kind === "outline" ? (medium ? 10 : 9) : (medium ? 21 : 12);
+    ctx.font = `bold ${fontSize}px "Courier New", monospace`;
     ctx.fillStyle = heart.color;
     ctx.shadowColor = heart.color;
-    ctx.shadowBlur = heart.size === 22 ? 8 : 5;
-    ctx.globalAlpha = appear * dim * (heart.size === 22 ? .19 : .3) * (.8 + .2 * Math.sin(time * 1.1 + heart.phase));
-    ctx.fillText("<3", x, y);
+    ctx.shadowBlur = medium ? 5 : 3;
+    ctx.globalAlpha = appear * dim * (medium ? .5 : .6) * (.8 + .2 * Math.sin(time * 1.1 + heart.phase));
+    if (heart.kind === "outline") {
+      const lines = heartOutlines[heart.size];
+      lines.forEach((line, row) => ctx.fillText(line, x, y + (row - (lines.length - 1) / 2) * fontSize * .82));
+    } else {
+      ctx.fillText("<3", x, y);
+    }
   });
   ctx.globalAlpha = 1;
   ctx.shadowBlur = 0;
@@ -475,6 +501,13 @@ function render(elapsed) {
   ctx.save();
   ctx.translate(viewport.x, viewport.y);
   ctx.scale(viewport.scale, viewport.scale);
+  const rocking = progress(elapsed, 3400, 1400);
+  const angle = rocking * (Math.sin(elapsed * Math.PI * 2 / 3300) * 3.5 + Math.sin(elapsed * Math.PI * 2 / 6200 + .7) * .45) * Math.PI / 180;
+  const pivotX = 36 * CELL_W;
+  const pivotY = 59 * CELL_H;
+  ctx.translate(pivotX, pivotY);
+  ctx.rotate(angle);
+  ctx.translate(-pivotX, -pivotY);
   ctx.font = 'bold 13px "Courier New", Consolas, monospace';
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -487,8 +520,9 @@ function render(elapsed) {
     const bloom = progress(elapsed, 2900 + index * 240, 1800);
     const ambient = progress(elapsed, 6400, 800);
     const motion = {
-      x: ambient * (Math.sin(elapsed * (.00088 + index * .00003) + index * 1.2) * .58 + Math.sin(elapsed * .00047 + index * .6) * .24),
-      y: ambient * Math.sin(elapsed * (.0011 + index * .00002) + index * 1.45) * .22,
+      x: ambient * (Math.sin(elapsed * (.0012 + index * .000035) + index * 1.2) * .78 + Math.sin(elapsed * .00058 + index * .6) * .32),
+      y: ambient * Math.sin(elapsed * (.0013 + index * .000025) + index * 1.45) * .3,
+      angle: ambient * Math.sin(elapsed * (.0014 + index * .00003) + index * 1.1) * .024,
     };
     drawCells(cells, bloom, elapsed, 5, motion, flowers[index]);
   });
