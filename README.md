@@ -1,6 +1,6 @@
 # flores para ti miamor
 
-Sitio estático de una sola página: un contador hacia el 15 de diciembre de 2026 a las 18:30 en Bolivia y un ramo de flores ASCII construido con Canvas. Incluye rosas, tulipanes, margaritas, lirios, hortensias, hojas y una envoltura triangular. El fondo reúne caracteres y pequeñas figuras ASCII, corazones `<3` y siluetas de corazón de dos tamaños. Sus posiciones cambian por celdas a 10 FPS, con el ritmo de una terminal. El ramo crece y florece progresivamente; después permanece estático. El contador, el título y la frase inferior se escriben carácter por carácter y cambian el color de letras individuales.
+Sitio estático de una sola página: un contador hacia el 15 de diciembre de 2026 a las 18:30 en Bolivia y un ramo de flores ASCII construido con Canvas. Incluye rosas, tulipanes, margaritas, lirios, hortensias, hojas y una envoltura triangular. El fondo reúne caracteres y pequeñas figuras ASCII, corazones `<3` y siluetas de corazón de dos tamaños. Sus posiciones cambian por celdas a 10 FPS, con el ritmo de una terminal. El ramo crece y florece progresivamente; después conserva su movimiento sutil original. El contador, el título y la frase inferior se escriben carácter por carácter y cambian el color de letras individuales.
 
 Está hecho con HTML, CSS y JavaScript puro, sin dependencias ni compilación. Respeta la preferencia de movimiento reducido.
 

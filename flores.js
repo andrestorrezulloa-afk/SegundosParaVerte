@@ -474,18 +474,26 @@ function resizeCanvas() {
   render(motionQuery.matches ? 10000 : performance.now() - startedAt);
 }
 
-function drawCells(cells, amount, glow = 0, origin = null) {
+function drawCells(cells, amount, time, glow = 0, motion = null, origin = null) {
   if (amount <= 0) return;
   ctx.shadowBlur = glow;
   const growth = origin ? .45 + .55 * amount : 1;
+  const ambient = time > 6800;
   for (const cell of cells) {
     if (cell.reveal > amount) continue;
     ctx.fillStyle = cell.color;
     ctx.shadowColor = cell.color;
+    ctx.globalAlpha = .82 + .18 * Math.sin(time * .0018 + cell.x * .23 + cell.y * .17);
     const x = origin ? origin.x + (cell.x - origin.x) * growth : cell.x;
     const y = origin ? origin.y + (cell.y - origin.y) * growth : cell.y;
-    ctx.fillText(cell.char, x * CELL_W + CELL_W / 2, y * CELL_H + CELL_H / 2);
+    const petalFlutter = ambient && origin ? Math.sin(time * .0022 + cell.x * .37 + cell.y * .31) * .1 * cell.reveal : 0;
+    const leafFlutter = ambient && cells === leaves ? Math.sin(time * .0014 + cell.x * .16 + cell.y * .22) * .16 * cell.reveal : 0;
+    const stemFlutter = ambient && cells === stems ? Math.sin(time * .001 + cell.y * .09) * .2 * cell.reveal : 0;
+    ctx.fillText(cell.char,
+      (x + (motion?.x || 0) + petalFlutter + leafFlutter + stemFlutter) * CELL_W + CELL_W / 2,
+      (y + (motion?.y || 0)) * CELL_H + CELL_H / 2);
   }
+  ctx.globalAlpha = 1;
   ctx.shadowBlur = 0;
 }
 
@@ -587,13 +595,18 @@ function render(elapsed) {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
 
-  drawCells(stems, progress(elapsed, 350, 2100), 2);
-  drawCells(wrapper, progress(elapsed, 550, 1900), 1);
-  drawCells(leaves, progress(elapsed, 1650, 1500), 3);
-  drawCells(bow, progress(elapsed, 1900, 800), 4);
+  drawCells(stems, progress(elapsed, 350, 2100), elapsed, 2);
+  drawCells(wrapper, progress(elapsed, 550, 1900), elapsed, 1);
+  drawCells(leaves, progress(elapsed, 1650, 1500), elapsed, 3);
+  drawCells(bow, progress(elapsed, 1900, 800), elapsed, 4);
   blossoms.forEach((cells, index) => {
     const bloom = progress(elapsed, 2900 + index * 240, 1800);
-    drawCells(cells, bloom, 5, flowers[index]);
+    const ambient = progress(elapsed, 6400, 800);
+    const motion = {
+      x: ambient * (Math.sin(elapsed * (.00088 + index * .00003) + index * 1.2) * .58 + Math.sin(elapsed * .00047 + index * .6) * .24),
+      y: ambient * Math.sin(elapsed * (.0011 + index * .00002) + index * 1.45) * .22,
+    };
+    drawCells(cells, bloom, elapsed, 5, motion, flowers[index]);
   });
   ctx.restore();
 }
