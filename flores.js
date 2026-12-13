@@ -13,11 +13,14 @@ const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 const palette = {
   hotPink: "#FF1493",
   pastelPink: "#FF85C8",
+  lightPink: "#FFB7D5",
   fuchsia: "#FF00AA",
   lilac: "#C77DFF",
   violet: "#9D4EDD",
   yellow: "#FFE66D",
-  sky: "#80DFFF",
+  sky: "#74DFFF",
+  paleSky: "#A5EAFF",
+  blue: "#38BDF8",
   mint: "#80FFB0",
   white: "#FFF5FC",
   gold: "#FFC247",
@@ -25,14 +28,15 @@ const palette = {
 };
 
 const flowers = [
-  { type: "daisy", x: 14, y: 17, radius: 6.5, petals: 9, rotation: .15, colors: [palette.hotPink, palette.pastelPink, palette.fuchsia] },
-  { type: "long", x: 36, y: 11, radius: 7.4, petals: 6, rotation: .18, colors: [palette.lilac, palette.pastelPink, palette.violet] },
-  { type: "tulip", x: 58, y: 17, radius: 7.1, colors: [palette.fuchsia, palette.pastelPink, palette.hotPink] },
-  { type: "tulip", x: 19, y: 29, radius: 6.5, colors: [palette.pastelPink, palette.hotPink, palette.lilac] },
-  { type: "daisy", x: 36, y: 29, radius: 6.1, petals: 8, rotation: .3, colors: [palette.sky, palette.lilac, palette.pastelPink] },
-  { type: "long", x: 53, y: 30, radius: 6.7, petals: 5, rotation: .1, colors: [palette.violet, palette.lilac, palette.fuchsia] },
-  { type: "filler", x: 7, y: 29, radius: 2.8, petals: 6, rotation: .2, colors: [palette.yellow, palette.pastelPink, palette.hotPink] },
-  { type: "filler", x: 65, y: 30, radius: 2.8, petals: 6, rotation: .4, colors: [palette.lilac, palette.sky, palette.pastelPink] },
+  { type: "rose", x: 13, y: 17, radius: 7.2, colors: [palette.hotPink, palette.pastelPink, palette.lightPink] },
+  { type: "hydrangea", x: 35, y: 11, radius: 8.4, colors: [palette.sky, palette.paleSky, palette.blue] },
+  { type: "lily", x: 58, y: 17, radius: 7.7, petals: 6, rotation: .18, colors: [palette.paleSky, palette.white, palette.sky] },
+  { type: "tulip", x: 20, y: 29, radius: 6.8, colors: [palette.fuchsia, palette.pastelPink, palette.hotPink] },
+  { type: "daisy", x: 37, y: 29, radius: 6.8, petals: 10, rotation: .2, colors: [palette.sky, palette.white, palette.paleSky] },
+  { type: "rose", x: 55, y: 30, radius: 6.7, colors: [palette.violet, palette.lilac, palette.pastelPink] },
+  { type: "filler", x: 6, y: 30, radius: 2.8, petals: 6, rotation: .2, colors: [palette.paleSky, palette.sky, palette.blue] },
+  { type: "filler", x: 66, y: 30, radius: 2.8, petals: 6, rotation: .4, colors: [palette.pastelPink, palette.lightPink, palette.hotPink] },
+  { type: "filler", x: 45, y: 21, radius: 2.5, petals: 6, rotation: .1, colors: [palette.sky, palette.paleSky, palette.lilac] },
 ];
 
 function clamp(value, min = 0, max = 1) {
@@ -67,7 +71,7 @@ function drawText(map, x, y, lines, color, revealByRow = false) {
 function stemPoint(flower, index, t) {
   const curve = t * t * (3 - 2 * t);
   return {
-    x: 36 + (flower.x - 36) * curve + Math.sin(Math.PI * t) * (index - 3.5) * .34,
+    x: 36 + (flower.x - 36) * curve + Math.sin(Math.PI * t) * (index - 4) * .34,
     y: 59 + (flower.y + 1 - 59) * t,
   };
 }
@@ -168,7 +172,103 @@ function makeBow() {
   return [...map.values()];
 }
 
+function makeRose(flower, index) {
+  const map = new Map();
+  const radius = flower.radius;
+  const reach = Math.ceil(radius * 1.4);
+  for (let y = flower.y - reach; y <= flower.y + reach; y += 1) {
+    for (let x = flower.x - reach; x <= flower.x + reach; x += 1) {
+      const dx = (x - flower.x) * .78;
+      const dy = y - flower.y;
+      const distance = Math.hypot(dx, dy);
+      const angle = Math.atan2(dy, dx);
+      const edge = radius * (1 + .08 * Math.sin(angle * 5 + index) + .055 * Math.sin(angle * 9));
+      if (distance > edge || (distance > radius * .79 && Math.sin(angle * 7 + distance) > .86)) continue;
+      const ring = distance / radius;
+      const fold = Math.sin(angle * 3.4 + distance * .88 + Math.sin(angle * 5) * .5);
+      const texture = noise(x, y, index);
+      const char = ring > .84 ? texture > .5 ? "." : ":" : fold > .43 ? "@" : fold < -.38 ? "x" : texture > .5 ? "#" : "*";
+      const color = ring < .18 && texture > .7 ? palette.gold : ring > .73 ? flower.colors[2] : fold > .25 ? flower.colors[1] : flower.colors[0];
+      addCell(map, x, y, char, color, clamp((distance - radius * .08) / radius));
+    }
+  }
+  return [...map.values()];
+}
+
+function makeHydrangea(flower, index) {
+  const map = new Map();
+  const radius = flower.radius;
+  const florets = [
+    [-.55, -.48], [0, -.68], [.55, -.48],
+    [-.78, -.05], [-.27, -.15], [.27, -.13], [.79, -.02],
+    [-.58, .43], [-.05, .48], [.49, .45],
+  ];
+  florets.forEach(([fx, fy], floretIndex) => {
+    const centerX = flower.x + fx * radius / .78;
+    const centerY = flower.y + fy * radius;
+    const size = radius * (floretIndex % 3 === 0 ? .28 : .25);
+    for (let y = Math.floor(centerY - size * 2); y <= Math.ceil(centerY + size * 2); y += 1) {
+      for (let x = Math.floor(centerX - size * 2.4); x <= Math.ceil(centerX + size * 2.4); x += 1) {
+        const dx = (x - centerX) * .78;
+        const dy = y - centerY;
+        const distance = Math.hypot(dx, dy);
+        const reveal = clamp(Math.hypot(fx, fy) * .44 + distance / (size * 1.8) * .56);
+        if (distance < size * .3) {
+          addCell(map, x, y, "o", floretIndex % 3 === 0 ? palette.yellow : palette.gold, reveal);
+          continue;
+        }
+        let score = Infinity;
+        for (let petal = 0; petal < 4; petal += 1) {
+          const angle = petal * Math.PI / 2 + .18 * floretIndex;
+          const radial = dx * Math.cos(angle) + dy * Math.sin(angle) - size * .68;
+          const across = -dx * Math.sin(angle) + dy * Math.cos(angle);
+          score = Math.min(score, (radial / (size * .74)) ** 2 + (across / (size * .52)) ** 2);
+        }
+        if (score > 1) continue;
+        const color = score > .7 ? flower.colors[1] : flower.colors[(floretIndex + index) % flower.colors.length];
+        const char = score > .78 ? "." : noise(x, y, floretIndex) > .5 ? "@" : "+";
+        addCell(map, x, y, char, color, reveal);
+      }
+    }
+  });
+  return [...map.values()];
+}
+
+function makeLily(flower, index) {
+  const map = new Map();
+  const radius = flower.radius;
+  const reach = Math.ceil(radius * 1.55);
+  for (let y = flower.y - reach; y <= flower.y + reach; y += 1) {
+    for (let x = flower.x - reach; x <= flower.x + reach; x += 1) {
+      const dx = (x - flower.x) * .78;
+      const dy = y - flower.y;
+      let score = Infinity;
+      let rib = Infinity;
+      let petalIndex = 0;
+      for (let petal = 0; petal < flower.petals; petal += 1) {
+        const angle = flower.rotation + petal * Math.PI * 2 / flower.petals;
+        const radial = dx * Math.cos(angle) + dy * Math.sin(angle) - radius * .38;
+        const across = -dx * Math.sin(angle) + dy * Math.cos(angle);
+        const candidate = (radial / (radius * .97)) ** 2 + (across / (radius * .28)) ** 2;
+        if (candidate < score) { score = candidate; rib = Math.abs(across); petalIndex = petal; }
+      }
+      if (score > 1) continue;
+      const distance = Math.hypot(dx, dy);
+      const char = score > .82 ? "." : rib < radius * .07 ? "#" : noise(x, y, index) > .5 ? "*" : "x";
+      const color = score > .8 ? flower.colors[2] : rib < radius * .07 ? flower.colors[1] : flower.colors[petalIndex % 2 ? 0 : 2];
+      addCell(map, x, y, char, color, clamp((distance - radius * .1) / (radius * 1.2)));
+    }
+  }
+  for (const [dx, dy] of [[0, 0], [-1, -1], [1, -1], [0, -2]]) {
+    addCell(map, flower.x + dx, flower.y + dy, dy === -2 ? "o" : "+", palette.yellow, 0);
+  }
+  return [...map.values()];
+}
+
 function makeFlower(flower, index) {
+  if (flower.type === "rose") return makeRose(flower, index);
+  if (flower.type === "hydrangea") return makeHydrangea(flower, index);
+  if (flower.type === "lily") return makeLily(flower, index);
   const map = new Map();
   const radius = flower.radius;
   const reach = Math.ceil(radius * 1.65);
@@ -237,12 +337,14 @@ function makeFlower(flower, index) {
 }
 
 function makeParticles() {
-  return Array.from({ length: 27 }, (_, index) => ({
-    x: 3 + noise(index, 1) * 66,
-    offset: noise(index, 2) * (ROWS + 10),
-    speed: .6 + noise(index, 3) * 1.1,
+  return Array.from({ length: 84 }, (_, index) => ({
+    x: noise(index, 1),
+    y: noise(index, 2),
+    speed: .004 + noise(index, 3) * .013,
     phase: noise(index, 4) * Math.PI * 2,
-    char: index % 5 === 0 ? "<3" : index % 3 === 0 ? "+" : "*",
+    size: 9 + noise(index, 5) * 7,
+    heart: index % 7 === 0,
+    char: index % 7 === 0 ? "<3" : index % 3 === 0 ? "+" : index % 4 === 0 ? "o" : "*",
     color: [palette.hotPink, palette.yellow, palette.sky, palette.lilac, palette.white][index % 5],
   }));
 }
@@ -254,64 +356,85 @@ const bow = makeBow();
 const blossoms = flowers.map(makeFlower);
 const particles = makeParticles();
 const startedAt = performance.now();
+const viewport = { width: 0, height: 0, dpr: 1, scale: 1, x: 0, y: 0 };
 let lastFrame = -Infinity;
 
 function resizeCanvas() {
-  const cssWidth = canvas.getBoundingClientRect().width;
-  const dpr = Math.min(window.devicePixelRatio || 1, 3);
-  canvas.width = Math.max(1, Math.round(cssWidth * dpr));
-  canvas.height = Math.max(1, Math.round(cssWidth * HEIGHT / WIDTH * dpr));
-  ctx.setTransform(canvas.width / WIDTH, 0, 0, canvas.height / HEIGHT, 0, 0);
+  const rect = canvas.getBoundingClientRect();
+  viewport.width = rect.width || window.innerWidth;
+  viewport.height = rect.height || window.innerHeight;
+  viewport.dpr = Math.min(window.devicePixelRatio || 1, 3);
+  canvas.width = Math.max(1, Math.round(viewport.width * viewport.dpr));
+  canvas.height = Math.max(1, Math.round(viewport.height * viewport.dpr));
+  const mobile = viewport.width <= 600;
+  const availableHeight = Math.max(1, viewport.height - (mobile ? 100 : 78));
+  viewport.scale = Math.min(viewport.width * (mobile ? 1.1 : .96) / WIDTH, availableHeight * (mobile ? .9 : .95) / HEIGHT);
+  viewport.x = (viewport.width - WIDTH * viewport.scale) / 2;
+  viewport.y = (availableHeight - HEIGHT * viewport.scale) / 2;
   render(motionQuery.matches ? 10000 : performance.now() - startedAt);
 }
 
-function drawCells(cells, amount, time, glow = 0, shift = 0) {
+function drawCells(cells, amount, time, glow = 0, shift = 0, origin = null) {
   if (amount <= 0) return;
   ctx.shadowBlur = glow;
   for (const cell of cells) {
     if (cell.reveal > amount) continue;
     ctx.fillStyle = cell.color;
     ctx.shadowColor = cell.color;
-    ctx.globalAlpha = .86 + .14 * Math.sin(time * .0018 + cell.x * .23 + cell.y * .17);
-    ctx.fillText(cell.char, (cell.x + shift) * CELL_W + CELL_W / 2, cell.y * CELL_H + CELL_H / 2);
+    ctx.globalAlpha = .82 + .18 * Math.sin(time * .0018 + cell.x * .23 + cell.y * .17);
+    const growth = origin ? .45 + .55 * amount : 1;
+    const x = origin ? origin.x + (cell.x - origin.x) * growth : cell.x;
+    const y = origin ? origin.y + (cell.y - origin.y) * growth : cell.y;
+    ctx.fillText(cell.char, (x + shift) * CELL_W + CELL_W / 2, y * CELL_H + CELL_H / 2);
   }
   ctx.globalAlpha = 1;
   ctx.shadowBlur = 0;
 }
 
 function drawParticles(elapsed) {
-  const amount = progress(elapsed, 6900, 900);
-  if (amount <= 0) return;
-  const time = Math.max(0, elapsed - 6900) / 1000;
-  ctx.shadowBlur = 7;
-  particles.forEach((particle) => {
-    const x = particle.x + Math.sin(time * .8 + particle.phase) * 1.5;
-    const y = ROWS + 5 - ((particle.offset + time * particle.speed) % (ROWS + 10));
+  const sparkle = progress(elapsed, 0, 900);
+  const hearts = progress(elapsed, 6800, 1100);
+  const time = elapsed / 1000;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  particles.forEach((particle, index) => {
+    if (viewport.width < 600 && index % 2 === 0) return;
+    const amount = particle.heart ? hearts : sparkle;
+    if (amount <= 0) return;
+    const x = (particle.x + Math.sin(time * .31 + particle.phase) * .008) * viewport.width;
+    const y = (((particle.y - time * particle.speed) % 1 + 1) % 1) * viewport.height;
+    ctx.font = `bold ${particle.size}px "Courier New", monospace`;
     ctx.fillStyle = particle.color;
     ctx.shadowColor = particle.color;
-    ctx.globalAlpha = amount * (.6 + .4 * Math.sin(time * 1.4 + particle.phase) ** 2);
-    ctx.fillText(particle.char, x * CELL_W, y * CELL_H);
+    ctx.shadowBlur = particle.heart ? 9 : 5;
+    ctx.globalAlpha = amount * (.22 + .48 * Math.sin(time * 1.2 + particle.phase) ** 2);
+    ctx.fillText(particle.char, x, y);
   });
   ctx.globalAlpha = 1;
   ctx.shadowBlur = 0;
 }
 
 function render(elapsed) {
-  ctx.clearRect(0, 0, WIDTH, HEIGHT);
+  ctx.setTransform(viewport.dpr, 0, 0, viewport.dpr, 0, 0);
+  ctx.clearRect(0, 0, viewport.width, viewport.height);
+  drawParticles(elapsed);
+  ctx.save();
+  ctx.translate(viewport.x, viewport.y);
+  ctx.scale(viewport.scale, viewport.scale);
   ctx.font = 'bold 13px "Courier New", Consolas, monospace';
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
 
-  drawCells(stems, progress(elapsed, 0, 1800), elapsed, 2);
-  drawCells(wrapper, progress(elapsed, 0, 1800), elapsed, 1);
-  drawCells(leaves, progress(elapsed, 1800, 1200), elapsed, 3);
-  drawCells(bow, progress(elapsed, 1050, 700), elapsed, 4);
+  drawCells(stems, progress(elapsed, 350, 2100), elapsed, 2);
+  drawCells(wrapper, progress(elapsed, 550, 1900), elapsed, 1);
+  drawCells(leaves, progress(elapsed, 1650, 1500), elapsed, 3);
+  drawCells(bow, progress(elapsed, 1900, 800), elapsed, 4);
   blossoms.forEach((cells, index) => {
-    const bloom = progress(elapsed, 3000 + index * 300, 1600);
-    const sway = elapsed > 6900 ? Math.sin(elapsed * .00065 + index) * .35 : 0;
-    drawCells(cells, bloom, elapsed, 5, sway);
+    const bloom = progress(elapsed, 2900 + index * 240, 1800);
+    const sway = elapsed > 6800 ? Math.sin(elapsed * .00065 + index) * .28 : 0;
+    drawCells(cells, bloom, elapsed, 5, sway, flowers[index]);
   });
-  drawParticles(elapsed);
+  ctx.restore();
 }
 
 function frame(now) {
